@@ -1,3 +1,7 @@
+/* --------------------------------------------------
+   GENERAL PAGE STYLING
+-------------------------------------------------- */
+
 * {
     box-sizing: border-box;
 }
@@ -7,7 +11,13 @@ body {
     font-family: Arial, sans-serif;
     background: #FAFAFA;
     color: #333333;
+    line-height: 1.6;
 }
+
+
+/* --------------------------------------------------
+   HEADER
+-------------------------------------------------- */
 
 header {
     background: #003366;
@@ -23,6 +33,11 @@ header h1 {
 header p {
     margin: 0;
 }
+
+
+/* --------------------------------------------------
+   MAIN CONTENT
+-------------------------------------------------- */
 
 main {
     max-width: 1000px;
@@ -40,6 +55,18 @@ section {
 
 h2 {
     color: #006F72;
+    margin-top: 0;
+}
+
+
+/* --------------------------------------------------
+   FILE UPLOAD AND BUTTON
+-------------------------------------------------- */
+
+input[type="file"] {
+    display: block;
+    max-width: 100%;
+    margin-top: 15px;
 }
 
 button {
@@ -58,21 +85,48 @@ button:hover {
     opacity: 0.9;
 }
 
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* --------------------------------------------------
+   HIDDEN SECTIONS
+-------------------------------------------------- */
+
 .hidden {
     display: none;
 }
+
+
+/* --------------------------------------------------
+   MATERIAL CARDS
+-------------------------------------------------- */
 
 .material-card {
     border: 1px solid #dddddd;
     border-radius: 8px;
     padding: 20px;
     margin-top: 15px;
+    background: #FFFFFF;
 }
 
 .material-card h3 {
     margin-top: 0;
     color: #003366;
+    overflow-wrap: anywhere;
 }
+
+.material-card p {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+
+/* --------------------------------------------------
+   RISK INDICATORS
+-------------------------------------------------- */
 
 .risk-high {
     color: #a00000;
@@ -81,4 +135,48 @@ button:hover {
 
 .risk-unknown {
     color: #777777;
+}
+
+
+/* --------------------------------------------------
+   ANALYSIS STATUS
+-------------------------------------------------- */
+
+#statusMessage {
+    overflow-wrap: anywhere;
+}
+
+#textLength {
+    color: #666666;
+    font-size: 14px;
+}
+
+
+/* --------------------------------------------------
+   MOBILE LAYOUT
+-------------------------------------------------- */
+
+@media (max-width: 600px) {
+
+    header {
+        padding: 24px 16px;
+    }
+
+    header h1 {
+        font-size: 24px;
+    }
+
+    main {
+        margin: 20px auto;
+        padding: 0 12px;
+    }
+
+    section {
+        padding: 20px;
+    }
+
+    button {
+        width: 100%;
+    }
+
 }

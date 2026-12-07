@@ -5,20 +5,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Scientific Paper Analyser</title>
+    <title>Perovskite EHS & LCA Tool</title>
 
-    <link rel="stylesheet" href="/frontend/css/style.css">
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
 
     <header>
-        <h1>Scientific Paper Analyser</h1>
-        <p>Extract a Bill of Materials from a scientific paper</p>
+        <h1>Perovskite EHS & LCA Tool</h1>
+        <p>Extract materials from scientific papers and assess their properties</p>
     </header>
 
-
     <main>
+
+        <!-- PAPER UPLOAD -->
 
         <section class="upload-section">
 
@@ -32,15 +33,17 @@
             <input
                 type="file"
                 id="pdfFile"
-                accept=".pdf"
+                accept=".pdf,application/pdf"
             >
 
-            <button id="analyseButton">
+            <button id="analyseButton" type="button">
                 Analyse Paper
             </button>
 
         </section>
 
+
+        <!-- ANALYSIS STATUS -->
 
         <section id="statusSection" class="hidden">
 
@@ -53,9 +56,13 @@
         </section>
 
 
+        <!-- ANALYSIS RESULTS -->
+
         <section id="resultsSection" class="hidden">
 
             <h2>Materials Found</h2>
+
+            <p id="textLength"></p>
 
             <div id="materialsContainer"></div>
 
@@ -63,8 +70,7 @@
 
     </main>
 
-
-    <script src="js/app.js"></script>
+    <script src="/js/app.js?v=4"></script>
 
 </body>
 
