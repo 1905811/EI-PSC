@@ -2,8 +2,6 @@ from pathlib import Path
 
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 
 from backend.parsers.pdf_parser import extract_text_from_pdf
 from backend.material_extractor import find_materials
@@ -26,14 +24,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
-
-
-@app.get("/")
-async def home():
-    return FileResponse(FRONTEND_DIR / "index.html")
-
 
 def remove_abstract_and_introduction(text):
     """
