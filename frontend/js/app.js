@@ -9,8 +9,10 @@ const statusSection = document.getElementById("statusSection");
 const statusMessage = document.getElementById("statusMessage");
 
 const resultsSection = document.getElementById("resultsSection");
+const analysisSummary = document.getElementById("analysisSummary");
 const materialsContainer = document.getElementById("materialsContainer");
-const textLength = document.getElementById("textLength");
+const additionalDataContainer = document.getElementById("additionalDataContainer");
+const rawJson = document.getElementById("rawJson");
 
 
 // --------------------------------------------------
@@ -21,48 +23,40 @@ analyseButton.addEventListener("click", async () => {
 
     const file = fileInput.files[0];
 
-    // Check that a PDF has been selected
     if (!file) {
         alert("Please select a PDF first.");
         return;
     }
 
-    // Check the file extension
     if (!file.name.toLowerCase().endsWith(".pdf")) {
         alert("Please select a PDF file.");
         return;
     }
 
-    // Update the page
     statusSection.classList.remove("hidden");
     resultsSection.classList.add("hidden");
 
     statusMessage.textContent = "Analysing paper...";
-    materialsContainer.innerHTML = "";
-    textLength.textContent = "";
 
-    // Prevent repeated submissions while analysing
+    materialsContainer.replaceChildren();
+    analysisSummary.replaceChildren();
+    additionalDataContainer.replaceChildren();
+    rawJson.textContent = "";
+
     analyseButton.disabled = true;
     analyseButton.textContent = "Analysing...";
 
-    // Prepare uploaded file
     const formData = new FormData();
     formData.append("file", file);
 
 
     try {
 
-        // Send the PDF to the backend.
-        // Using a relative URL means the request goes to
-        // the same Render domain serving this frontend.
-
         const response = await fetch("/analyse", {
             method: "POST",
             body: formData
         });
 
-
-        // Read the server response
         const responseText = await response.text();
 
         let data;
@@ -76,49 +70,29 @@ analyseButton.addEventListener("click", async () => {
         }
 
 
-        // Handle server errors
         if (!response.ok) {
-
             throw new Error(
                 data.detail ||
                 data.error ||
                 `Server error: ${response.status}`
             );
-
         }
 
 
-        // Check that the materials list exists
         if (!Array.isArray(data.materials)) {
-
             throw new Error(
                 "The server response does not contain a materials list."
             );
-
         }
 
 
-        // Display completion message
         statusMessage.textContent =
             `Analysis complete. ${data.materials.length} materials found.`;
 
 
-        // Display extracted materials
-        displayMaterials(data.materials);
+        displayResults(data);
 
-
-        // Display extracted text length, if supplied
-        if (data.text_length !== undefined) {
-
-            textLength.textContent =
-                `Extracted text length: ${data.text_length.toLocaleString()} characters`;
-
-        }
-
-
-        // Show results
         resultsSection.classList.remove("hidden");
-
 
     } catch (error) {
 
@@ -129,7 +103,6 @@ analyseButton.addEventListener("click", async () => {
 
     } finally {
 
-        // Re-enable the button
         analyseButton.disabled = false;
         analyseButton.textContent = "Analyse Paper";
 
@@ -139,18 +112,70 @@ analyseButton.addEventListener("click", async () => {
 
 
 // --------------------------------------------------
-// DISPLAY MATERIAL RESULTS
+// DISPLAY COMPLETE RESULTS
+// --------------------------------------------------
+
+function displayResults(data) {
+
+    const materials = data.materials;
+
+    displayAnalysisSummary(data);
+    displayMaterials(materials);
+    displayAdditionalData(data);
+
+    // Keep the complete response available for inspection.
+    rawJson.textContent = JSON.stringify(data, null, 2);
+
+}
+
+
+// --------------------------------------------------
+// DISPLAY ANALYSIS SUMMARY
+// --------------------------------------------------
+
+function displayAnalysisSummary(data) {
+
+    const summary = document.createElement("div");
+    summary.className = "summary-grid";
+
+    addSummaryItem(
+        summary,
+        "Materials found",
+        data.materials.length
+    );
+
+    if (data.text_length !== undefined) {
+
+        addSummaryItem(
+            summary,
+            "Extracted text length",
+            `${formatNumber(data.text_length)} characters`
+        );
+
+    }
+
+    analysisSummary.appendChild(summary);
+
+}
+
+
+// --------------------------------------------------
+// DISPLAY MATERIALS
 // --------------------------------------------------
 
 function displayMaterials(materials) {
 
-    materialsContainer.innerHTML = "";
+    materialsContainer.replaceChildren();
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Materials Found";
+
+    materialsContainer.appendChild(heading);
 
 
     if (materials.length === 0) {
 
         const message = document.createElement("p");
-
         message.textContent =
             "No materials were identified in this paper.";
 
@@ -160,81 +185,129 @@ function displayMaterials(materials) {
     }
 
 
-    materials.forEach(material => {
+    materials.forEach((material, index) => {
 
-        // Create material card
-        const card = document.createElement("div");
-
+        const card = document.createElement("article");
         card.className = "material-card";
 
 
-        // Material name
+        // ------------------------------------------
+        // MATERIAL HEADING
+        // ------------------------------------------
+
         const heading = document.createElement("h3");
 
+        const materialName =
+            material && typeof material === "object"
+                ? material.name
+                : null;
+
         heading.textContent =
-            material.name || "Unnamed material";
+            materialName !== undefined && materialName !== null && materialName !== ""
+                ? String(materialName)
+                : `Material ${index + 1}`;
 
         card.appendChild(heading);
 
 
-        // Matched alias
-        addMaterialField(
-            card,
-            "Matched alias",
-            material.matched_alias || "N/A"
-        );
+        const number = document.createElement("p");
+        number.className = "material-number";
+        number.textContent = `Material ${index + 1}`;
+
+        card.appendChild(number);
 
 
-        // Material role
-        addMaterialField(
-            card,
-            "Role",
-            material.role || "Unknown"
-        );
+        // ------------------------------------------
+        // QUICK SUMMARY
+        // ------------------------------------------
+
+        const summaryFields = document.createElement("div");
+        summaryFields.className = "material-summary";
 
 
-        // Risk
-        const risk = material.risk || "UNKNOWN";
+        if (material && typeof material === "object" && !Array.isArray(material)) {
 
-        const riskClass =
-            risk === "HIGH"
-                ? "risk-high"
-                : "risk-unknown";
+            if ("matched_alias" in material) {
+                addMaterialField(
+                    summaryFields,
+                    "Matched alias",
+                    material.matched_alias
+                );
+            }
 
-        const riskParagraph = document.createElement("p");
+            if ("source" in material) {
+                addMaterialField(
+                    summaryFields,
+                    "Source",
+                    material.source
+                );
+            }
 
-        const riskLabel = document.createElement("strong");
+            if ("confidence" in material) {
+                addMaterialField(
+                    summaryFields,
+                    "Confidence",
+                    material.confidence
+                );
+            }
 
-        riskLabel.textContent = "Risk: ";
+            if ("risk" in material) {
+                addMaterialField(
+                    summaryFields,
+                    "Risk",
+                    material.risk
+                );
+            }
 
-        const riskValue = document.createElement("span");
+        }
 
-        riskValue.textContent = risk;
-        riskValue.className = riskClass;
-
-        riskParagraph.appendChild(riskLabel);
-        riskParagraph.appendChild(riskValue);
-
-        card.appendChild(riskParagraph);
-
-
-        // Source
-        addMaterialField(
-            card,
-            "Source",
-            material.source || "Unknown"
-        );
-
-
-        // Confidence
-        addMaterialField(
-            card,
-            "Confidence",
-            material.confidence ?? "N/A"
-        );
+        card.appendChild(summaryFields);
 
 
-        // Add card to page
+        // ------------------------------------------
+        // ALL MATERIAL DATA
+        // ------------------------------------------
+
+        const details = document.createElement("details");
+        details.className = "material-details";
+
+        const summary = document.createElement("summary");
+        summary.textContent = "View all extracted information";
+
+        details.appendChild(summary);
+
+
+        const fieldsContainer = document.createElement("div");
+        fieldsContainer.className = "all-material-fields";
+
+        if (material && typeof material === "object") {
+
+            if (Array.isArray(material)) {
+
+                renderValue(
+                    fieldsContainer,
+                    "Material data",
+                    material
+                );
+
+            } else {
+
+                Object.entries(material).forEach(([key, value]) => {
+                    renderValue(fieldsContainer, key, value);
+                });
+
+            }
+
+        } else {
+
+            renderValue(fieldsContainer, "Material data", material);
+
+        }
+
+        details.appendChild(fieldsContainer);
+        card.appendChild(details);
+
+
         materialsContainer.appendChild(card);
 
     });
@@ -243,22 +316,288 @@ function displayMaterials(materials) {
 
 
 // --------------------------------------------------
-// ADD A FIELD TO A MATERIAL CARD
+// DISPLAY ADDITIONAL TOP-LEVEL RESPONSE DATA
 // --------------------------------------------------
 
-function addMaterialField(card, label, value) {
+function displayAdditionalData(data) {
+
+    additionalDataContainer.replaceChildren();
+
+    const additionalFields = Object.entries(data).filter(
+        ([key]) => key !== "materials" && key !== "text_length"
+    );
+
+    if (additionalFields.length === 0) {
+        return;
+    }
+
+
+    const details = document.createElement("details");
+    details.className = "additional-data";
+
+    const summary = document.createElement("summary");
+    summary.textContent = "View other extracted response data";
+
+    details.appendChild(summary);
+
+
+    const container = document.createElement("div");
+    container.className = "additional-fields";
+
+    additionalFields.forEach(([key, value]) => {
+        renderValue(container, key, value);
+    });
+
+    details.appendChild(container);
+    additionalDataContainer.appendChild(details);
+
+}
+
+
+// --------------------------------------------------
+// RECURSIVE DATA RENDERING
+// --------------------------------------------------
+
+function renderValue(container, key, value) {
+
+    const field = document.createElement("div");
+    field.className = "data-field";
+
+
+    const label = document.createElement("strong");
+    label.className = "field-label";
+    label.textContent = formatLabel(key);
+
+    field.appendChild(label);
+
+
+    // Null values
+    if (value === null) {
+
+        const text = document.createElement("span");
+        text.className = "field-value empty-value";
+        text.textContent = "null";
+
+        field.appendChild(text);
+        container.appendChild(field);
+
+        return;
+    }
+
+
+    // Undefined values
+    if (value === undefined) {
+
+        const text = document.createElement("span");
+        text.className = "field-value empty-value";
+        text.textContent = "undefined";
+
+        field.appendChild(text);
+        container.appendChild(field);
+
+        return;
+    }
+
+
+    // Arrays
+    if (Array.isArray(value)) {
+
+        if (value.length === 0) {
+
+            const text = document.createElement("span");
+            text.className = "field-value empty-value";
+            text.textContent = "(empty list)";
+
+            field.appendChild(text);
+
+        } else {
+
+            const list = document.createElement("ul");
+            list.className = "nested-list";
+
+            value.forEach((item, index) => {
+
+                const listItem = document.createElement("li");
+
+                if (item !== null && typeof item === "object") {
+
+                    renderValue(
+                        listItem,
+                        `Item ${index + 1}`,
+                        item
+                    );
+
+                } else {
+
+                    listItem.textContent = formatPrimitive(item);
+
+                }
+
+                list.appendChild(listItem);
+
+            });
+
+            field.appendChild(list);
+
+        }
+
+        container.appendChild(field);
+
+        return;
+    }
+
+
+    // Nested objects
+    if (typeof value === "object") {
+
+        const nestedDetails = document.createElement("details");
+        nestedDetails.className = "nested-object";
+
+        const nestedSummary = document.createElement("summary");
+        nestedSummary.textContent = "View nested data";
+
+        nestedDetails.appendChild(nestedSummary);
+
+
+        const nestedContainer = document.createElement("div");
+        nestedContainer.className = "nested-fields";
+
+        const entries = Object.entries(value);
+
+        if (entries.length === 0) {
+
+            const empty = document.createElement("p");
+            empty.textContent = "(empty object)";
+            nestedContainer.appendChild(empty);
+
+        } else {
+
+            entries.forEach(([nestedKey, nestedValue]) => {
+                renderValue(nestedContainer, nestedKey, nestedValue);
+            });
+
+        }
+
+        nestedDetails.appendChild(nestedContainer);
+        field.appendChild(nestedDetails);
+
+        container.appendChild(field);
+
+        return;
+    }
+
+
+    // Strings, numbers and booleans
+    const text = document.createElement("span");
+    text.className = "field-value";
+    text.textContent = formatPrimitive(value);
+
+    field.appendChild(text);
+    container.appendChild(field);
+
+}
+
+
+// --------------------------------------------------
+// ADD MATERIAL FIELD
+// --------------------------------------------------
+
+function addMaterialField(container, label, value) {
 
     const paragraph = document.createElement("p");
 
     const strong = document.createElement("strong");
+    strong.textContent = `${formatLabel(label)}: `;
 
-    strong.textContent = `${label}: `;
-
-    const text = document.createTextNode(String(value));
+    const text = document.createElement("span");
+    text.textContent = formatPrimitive(value);
 
     paragraph.appendChild(strong);
     paragraph.appendChild(text);
 
-    card.appendChild(paragraph);
+    container.appendChild(paragraph);
+
+}
+
+
+// --------------------------------------------------
+// ADD SUMMARY ITEM
+// --------------------------------------------------
+
+function addSummaryItem(container, label, value) {
+
+    const item = document.createElement("div");
+    item.className = "summary-item";
+
+    const heading = document.createElement("strong");
+    heading.textContent = label;
+
+    const text = document.createElement("span");
+    text.textContent = formatPrimitive(value);
+
+    item.appendChild(heading);
+    item.appendChild(text);
+
+    container.appendChild(item);
+
+}
+
+
+// --------------------------------------------------
+// FORMAT FIELD LABELS
+// --------------------------------------------------
+
+function formatLabel(value) {
+
+    return String(value)
+        .replace(/_/g, " ")
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/\b\w/g, character => character.toUpperCase());
+
+}
+
+
+// --------------------------------------------------
+// FORMAT PRIMITIVE VALUES
+// --------------------------------------------------
+
+function formatPrimitive(value) {
+
+    if (value === null) {
+        return "null";
+    }
+
+    if (value === undefined) {
+        return "undefined";
+    }
+
+    if (typeof value === "boolean") {
+        return value ? "true" : "false";
+    }
+
+    if (typeof value === "number") {
+        return formatNumber(value);
+    }
+
+    if (typeof value === "string") {
+        return value === "" ? "(empty string)" : value;
+    }
+
+    return String(value);
+
+}
+
+
+// --------------------------------------------------
+// FORMAT NUMBERS
+// --------------------------------------------------
+
+function formatNumber(value) {
+
+    if (typeof value !== "number") {
+        return String(value);
+    }
+
+    return value.toLocaleString();
 
 }

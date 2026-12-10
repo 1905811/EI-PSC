@@ -19,15 +19,12 @@
 
     <main>
 
-        <!-- PAPER UPLOAD -->
-
         <section class="upload-section">
-
             <h2>Analyse a Paper</h2>
 
             <p>
                 Upload a scientific paper in PDF format to extract
-                the materials used.
+                the materials and associated information.
             </p>
 
             <input
@@ -39,38 +36,35 @@
             <button id="analyseButton" type="button">
                 Analyse Paper
             </button>
-
         </section>
 
-
-        <!-- ANALYSIS STATUS -->
 
         <section id="statusSection" class="hidden">
-
             <h2>Analysis Status</h2>
-
-            <p id="statusMessage">
-                Preparing analysis...
-            </p>
-
+            <p id="statusMessage">Preparing analysis...</p>
         </section>
 
-
-        <!-- ANALYSIS RESULTS -->
 
         <section id="resultsSection" class="hidden">
 
-            <h2>Materials Found</h2>
+            <h2>Analysis Results</h2>
 
-            <p id="textLength"></p>
+            <div id="analysisSummary" class="analysis-summary"></div>
 
             <div id="materialsContainer"></div>
+
+            <div id="additionalDataContainer"></div>
+
+            <details class="raw-response">
+                <summary>View complete API response (raw JSON)</summary>
+                <pre id="rawJson"></pre>
+            </details>
 
         </section>
 
     </main>
 
-    <script src="/js/app.js?v=4"></script>
+    <script src="/js/app.js?v=5"></script>
 
 </body>
 
